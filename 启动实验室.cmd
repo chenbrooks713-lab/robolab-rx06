@@ -15,5 +15,5 @@ set "ROOT=%ROOT:\=/%"
 if not exist "%~dp0.local\Temp" mkdir "%~dp0.local\Temp"
 set "TEMP=%~dp0.local\Temp"
 set "TMP=%TEMP%"
-start "" "%BROWSER%" --no-first-run --no-default-browser-check --disable-sync --disable-background-networking --user-data-dir="%~dp0.local\Profile" --disk-cache-dir="%~dp0.local\Cache" --app="file:///%ROOT%工业机器人实验室.html"
+start "" "%BROWSER%" --no-first-run --no-default-browser-check --disable-sync --disable-background-networking --user-data-dir="%~dp0.local\Profile" --disk-cache-dir="%~dp0.local\Cache" --new-window "%~dp0工业机器人实验室.html"
 endlocal
