@@ -1,0 +1,13 @@
+{
+  "name": "robolab-rx06",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "node build.cjs",
+    "test": "node test.cjs && node studio-test.cjs"
+  },
+  "dependencies": {
+    "playwright-core": "1.56.1",
+    "three": "0.160.0"
+  }
+}

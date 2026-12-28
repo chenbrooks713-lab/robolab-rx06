@@ -1,0 +1,9 @@
+node_modules/
+.test/
+.local/
+*.log
+RX06-*.json
+RX06-*.txt
+.env
+.env.*
+
