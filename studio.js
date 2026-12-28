@@ -112,7 +112,12 @@ function field() {
   original = s;
   s = initial();
   s.done = 5;
-  s.fw = { SPEED: design.speed, TORQUE: design.torque, GRIP: design.force, LIMIT: 14 };
+  s.fw = {
+    SPEED: Math.round(design.speed * clamp((diagnose(design).readings.voltage || 12) / 12, 0.5, 1.08)),
+    TORQUE: design.torque,
+    GRIP: design.force,
+    LIMIT: 14,
+  };
   s.parts = [0, 1, 2, 3, 4, 5, 6];
   s.checks = 7;
   stairs();

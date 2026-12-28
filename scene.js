@@ -466,13 +466,17 @@ canvas.onpointerdown = (e) => {
 canvas.onpointermove = (e) => {
   if (!drag) return;
   yaw -= (e.clientX - drag[0]) * 0.009;
-  elev = clamp(elev + (e.clientY - drag[1]) * 0.008, 0.04, 1.56);
+  elev = clamp(
+    elev + (e.clientY - drag[1]) * 0.008,
+    phys && ['mechanism', 'part'].includes(phys.kind) ? -1.56 : 0.04,
+    1.56,
+  );
   drag = [e.clientX, e.clientY];
 };
 canvas.onpointerup = canvas.onpointercancel = () => (drag = null);
 canvas.onwheel = (e) => {
   e.preventDefault();
-  zoom = clamp(zoom * Math.exp(0.001 * e.deltaY), 0.52, 2.4);
+  zoom = clamp(zoom * Math.exp(0.001 * e.deltaY), phys?.kind === 'part' ? 0.2 : 0.52, 2.4);
 };
 new ResizeObserver(() => {
   let w = host.clientWidth,

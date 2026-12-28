@@ -4,9 +4,10 @@
   "private": true,
   "scripts": {
     "build": "node build.cjs",
-    "test": "node test.cjs && node studio-test.cjs"
+    "test": "node test.cjs && node studio-test.cjs && node physics-test.cjs && node load-test.cjs"
   },
   "dependencies": {
+    "cannon-es": "0.20.0",
     "playwright-core": "1.56.1",
     "three": "0.160.0"
   }

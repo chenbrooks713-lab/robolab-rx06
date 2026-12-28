@@ -33,7 +33,7 @@ function go(n) {
 function guide() {
   openDialog(
     '实验手册',
-    `<h3>从接线到搬运</h3><p>依次完成七道工序。总览的整机演示可预览完整任务，不会计入实训成绩。左侧可随时回看已通过的步骤。</p>
+    `<h3>从接线到搬运</h3><p>点击顶部「物理实验台」可以试用另外四种机型、22 种电子材料和 3 套机械传动。三台固定式机器人使用独立刚体工件，移动底盘使用沿坡面的纵向动力学。参数均为教学假设。转动视角可用鼠标拖动，滚轮缩放。</p><p>依次完成七道工序。总览的整机演示可预览完整任务，不会计入实训成绩。左侧可随时回看已通过的步骤。</p>
  <h3>01 – 02　控制板</h3><p>按对照表连接 6 路信号。每条线的两端都要焊接。按住焊接键，绿色区间内松开，红点需要返工。空格键也可控制焊接。</p>
  <h3>03　编写程序</h3><p>将前三个占位符改为 42、78、38，比较符使用 &lt;= 。可以先载入示例，再逐个调整。以 # 开头的内容是注释。编译成功后点击烧录。</p>
  <h3>04 – 05　装配与联调</h3><p>先固定车架，再装两侧履带、控制盒、回转座、机械臂和夹爪。选好工具后安装，逐项测试到急停复位。</p>
@@ -226,6 +226,8 @@ const commands = {
   grip,
 };
 function action(cmd) {
+  if (cmd === 'physics') return enterLab();
+  if (cmd.startsWith('bench-')) return enterLab(cmd.slice(6));
   if (studio) return studioAction(cmd);
   if (cmd === 'studio') return openStudio();
   if (original && cmd === 'report')
@@ -276,7 +278,7 @@ document.addEventListener('pointerdown', (e) => {
 });
 for (let n of ['pointerup', 'pointercancel', 'blur']) window.addEventListener(n, heatEnd);
 document.addEventListener('keydown', (e) => {
-  if ($('#modal').open) return;
+  if (phys || $('#modal').open) return;
   if (e.key === 'Enter' && e.target.matches('.pad')) action(e.target.dataset.do);
   if (e.code === 'Space' && page === 2) {
     e.preventDefault();
@@ -290,6 +292,15 @@ document.addEventListener('input', (e) => {
   if (e.target.id.startsWith('slider')) handAdjust(e.target.id.slice(-1), +e.target.value);
 });
 document.addEventListener('change', async (e) => {
+  if (['trialPayload', 'trackMu', 'workMass', 'gripMu'].includes(e.target.id)) {
+    const val = +e.target.value;
+    if (e.target.id === 'trialPayload') trialPayload = val;
+    if (e.target.id === 'trackMu') trackMu = val;
+    if (e.target.id === 'workMass') workMass = val;
+    if (e.target.id === 'gripMu') gripMu = val;
+    go(page);
+    return;
+  }
   if (e.target.id === 'tool') tool = +e.target.value;
   if (e.target.id === 'height') {
     s.height = +e.target.value;
@@ -312,4 +323,5 @@ document.addEventListener('change', async (e) => {
   }
 });
 go(s.page);
+if (location.hash === '#physics') enterLab();
 requestAnimationFrame(tick);

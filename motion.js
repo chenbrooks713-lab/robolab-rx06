@@ -6,7 +6,32 @@ let x = 0,
   closed = false,
   lifted = false,
   solved = false;
+// RX-06 纵向准静态校核。履带接地面以相邻台阶前缘连线近似。
+let trialPayload = 0,
+  trackMu = 0.74,
+  workMass = 1.7,
+  gripMu = 0.33,
+  driveV = 0;
+function tractionBudget() {
+  const theta = Math.atan(s.height / (tread * 200)),
+    weight = 9.81 * (26 + trialPayload);
+  const normal = weight * Math.cos(theta),
+    required = weight * Math.sin(theta) + normal * 0.065;
+  const contact = trackMu * normal,
+    motor = (18 * (s.fw.TORQUE / 100)) / 0.095;
+  return {
+    required,
+    contact,
+    motor,
+    available: Math.min(contact, motor),
+    minimum: Math.ceil(((required * 0.095) / 18) * 100),
+  };
+}
+function pinchRequired() {
+  return Math.ceil((workMass * (9.81 + 0.75)) / (2 * gripMu));
+}
 function resetTrial() {
+  driveV = 0;
   x = page === 7 ? topX : 0;
   run = false;
   holding = closed = lifted = solved = false;
@@ -18,12 +43,15 @@ function move(dx) {
   let nx = clamp(x + dx, 0, topX),
     f = s.fw;
   if (dx > 0 && nx > 1.26 && x < 7.92) {
-    let needed = 18 + Math.round(s.height * 0.4),
+    let spec = tractionBudget(),
+      needed = spec.minimum,
       max = 103 - Math.round(s.height * 0.38);
-    if (f.TORQUE < needed || f.SPEED > max) {
+    if (spec.available < spec.required || f.SPEED > max) {
       run = false;
       x = Math.max(x, 1.26);
       panel();
+      if (spec.contact < spec.required)
+        return fail('履带打滑。附着力不足，请提高地面附着系数或降低台阶高度。');
       return fail(
         f.TORQUE < needed
           ? '转矩不足，履带打滑。当前台阶要求 ≥ ' + needed + '%。降低台阶高度或返回第 3 步重新烧录。'
@@ -49,11 +77,11 @@ function grip() {
     }
     if (Math.abs(hand.r - 608) > 12 || Math.abs(hand.h - 62) > 12 || Math.abs(hand.a + 22) > 2)
       return fail('未对准工件。将伸距、高度和回转角调到橙色工件的目标值附近。');
-    if (s.fw.GRIP < 28 || s.fw.GRIP > 48)
+    if (s.fw.GRIP < pinchRequired() || s.fw.GRIP > 48)
       return fail(
-        s.fw.GRIP < 28
-          ? '夹力不足，工件滑脱。请将 GRIP 调到 28–48 N。'
-          : '夹力过大，触发工件保护。请将 GRIP 调到 28–48 N。',
+        s.fw.GRIP < pinchRequired()
+          ? '夹力不足，工件滑脱。至少需要 ' + pinchRequired() + ' N。可减轻工件或更换摩擦垫。'
+          : '夹力过大，触发工件保护。请将 GRIP 调至 48 N 以下。',
       );
     hand = { r: 608, h: 62, a: -22 };
     holding = closed = true;
@@ -155,6 +183,7 @@ function tick(now) {
   requestAnimationFrame(tick);
   let dt = Math.min(0.125, (now - lastTime) * 0.001);
   lastTime = now;
+  if (phys) return labTick(dt, now);
   if (heatAt) updateHeat();
   if (studio && !work3d) return;
   if ((page >= 1 && page <= 3) || document.hidden || $('#modal').open) return;
@@ -171,7 +200,17 @@ function tick(now) {
       return;
     }
   }
-  if (run && page === 6) move(dt * s.fw.SPEED * 0.027);
+  if (run && page === 6) {
+    const target = s.fw.SPEED * 0.0054,
+      budget = tractionBudget();
+    const reserve = (budget.available - (x > 1.26 && x < 7.92 ? budget.required : 16)) / (26 + trialPayload);
+    driveV = Math.min(
+      target,
+      driveV + dt * clamp(reserve, 0.14, 0.79),
+      Math.sqrt(Math.max(0, 1.4 * (topX - x) * 0.2)),
+    );
+    move(Math.max(0.0002, (dt * driveV) / 0.2));
+  } else driveV = 0;
   if (testMotion) {
     testTime += dt;
     if (testTime > 1.3) finishCheck();

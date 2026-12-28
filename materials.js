@@ -168,6 +168,8 @@ function readDesign(d) {
     new Set(d.items.map((i) => i.id)).size !== d.items.length
   )
     throw Error();
+  if (!Number.isFinite(d.load) || d.load < 0 || d.load > 1800) d.load = 280;
+  if (!Number.isFinite(d.supply) || d.supply < 6 || d.supply > 13) d.supply = 12;
   let map = endpoints(d);
   if (
     !d.wires.every((w) => Array.isArray(w) && w.length === 2 && w.every((k) => map.has(k))) ||
@@ -272,7 +274,10 @@ function diagnose(d) {
   if (servos.length !== 1 || servos[0].type !== 'servo') needs.push('一只 MG996R 舵机');
   if (sensors.length !== 1) needs.push('一块测距板');
   if (d.force < 28 || d.force > 48) needs.push('夹力调至 28–48 N');
+  const readings = issues.length ? null : solvePower(d, find, net);
+  if (readings) issues.push(...readings.bad);
   return {
+    readings,
     issues,
     needs,
     installed,

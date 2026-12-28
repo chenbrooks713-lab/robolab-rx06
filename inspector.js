@@ -1,5 +1,7 @@
 function refreshD() {
   if (!studio) return;
+  design.supply ??= 12;
+  design.load ??= 280;
   libraryUI();
   $('#freeTools [data-do="mount"]').classList.toggle('selected', work3d);
   $('#freeTools [data-do="plane"]').classList.toggle('selected', !work3d);
@@ -31,10 +33,12 @@ function refreshD() {
       if (p.item === o)
         connections += btn('cut-' + i, p.label + ' ↔ #' + q.item.id + ' ' + q.label, 'close', 'part');
     });
-  props.innerHTML = `<div class="eyebrow">FREE BUILD</div><h1>自由搭建</h1>${o ? `<div class="note"><b>${tagOf(o)}</b><p>${l.desc}</p>${connections}${btn('removeD', '移除此件', 'close', 'mini danger')}</div>` : '<p>自由选择和连接材料，试装机械组件，再通电排查。此处进度与引导实训分开保存。</p>'}
+  props.innerHTML = `<div class="eyebrow">FREE BUILD</div><h1>自由搭建</h1>${o ? `<div class="note"><b>${tagOf(o)}</b><p>${l.desc}</p>${connections}${l.cat !== 5 ? btn('bench-' + l.id, '三维测试', 'cube', 'mini selected') : ''} ${btn('removeD', '移除此件', 'close', 'mini danger')}</div>` : '<p>自由选择和连接材料，试装机械组件，再通电排查。此处进度与引导实训分开保存。</p>'}
  <div class="head"><h2>已用材料</h2><small>${design.items.length} 件 · ${design.wires.length} 根线</small></div>
  ${design.items.map((item) => btn('select-' + item.id, esc(tagOf(item)), specOf(item).cat === 5 ? 'cube' : 'chip', 'part ' + (selected === item.id ? 'selected' : ''))).join('')}
  <hr><h2>试车参数</h2>${[
+   ['supply', '电池电压', 6, 13, ' V'],
+   ['load', '单轴负载', 0, 1800, ' mN·m'],
    ['speed', '速度', 10, 90, '%'],
    ['torque', '转矩', 30, 100, '%'],
    ['force', '夹力', 10, 70, ' N'],
@@ -54,6 +58,8 @@ function refreshD() {
     : checked.issues.length
       ? `<b class="bad">保护断电 · ${checked.issues.length} 项异常</b>${checked.issues.map((t, i) => '<div>' + (i + 1) + '. ' + esc(t) + '</div>').join('')}`
       : `<b class="good">电路通过 · ${checked.results}</b><div>${checked.ready ? '整机装配就绪，可以进入场地试车。' : '如需进入整机试车，还需完成以下配置。<br>' + checked.needs.join('、')}</div>`;
+  if (checked?.readings)
+    diag.innerHTML += '<div class="mono gold">' + checked.readings.metrics.join('　·　') + '</div>';
   diag.scrollTop = 0;
 }
 studioHost.addEventListener('input', (e) => {

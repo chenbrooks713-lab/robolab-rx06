@@ -15,6 +15,19 @@ const primary = (cmd, t, i = 'arrow') => btn(cmd, t, i, 'primary'),
   secondary = (cmd, t, i = '') => btn(cmd, t, i, 'wide');
 const spec = (ic, name, v) => `<div class="spec">${icon(ic, 17)}${name}<b>${v}</b></div>`;
 const row = (a, b) => `<div class="row">${a}${b}</div>`;
+function optionLab(id, title, choices, v, unit) {
+  return (
+    '<label class="row" style="margin:8px 0">' +
+    title +
+    '<select style="width:48%;padding:6px" id="' +
+    id +
+    '">' +
+    choices
+      .map((n) => '<option value="' + n + '" ' + (n === v ? 'selected' : '') + '>' + n + unit + '</option>')
+      .join('') +
+    '</select></label>'
+  );
+}
 function panel() {
   let html = '',
     act = '',
@@ -113,7 +126,8 @@ function panel() {
     act = primary('check' + s.checks, checks[s.checks] || '联调完成', s.checks === 5 ? 'pause' : 'bolt');
   }
   if (page === 6) {
-    let f = s.fw;
+    let f = s.fw,
+      budget = tractionBudget();
     html +=
       '<h3>单级高度</h3><select aria-label="台阶高度" id="height">' +
       [100, 120, 150]
@@ -122,14 +136,22 @@ function panel() {
             `<option value="${h}" ${s.height === h ? 'selected' : ''}>${['基础', '标准', '进阶'][i]} · ${h} mm × 3</option>`,
         )
         .join('') +
-      '</select><hr><h2>已烧录参数</h2>' +
+      '</select>' +
+      optionLab('trialPayload', '附加质量', [0, 4, 8, 12, 16], trialPayload, ' kg') +
+      optionLab('trackMu', '地面附着系数', [0.18, 0.35, 0.55, 0.74, 0.92], trackMu, '') +
+      spec(
+        'test',
+        '可用 / 所需牵引力',
+        Math.round(budget.available) + ' / ' + Math.round(budget.required) + ' N',
+      ) +
+      '<hr><h2>已烧录参数</h2>' +
       spec('track', '行驶速度', f.SPEED + ' %') +
       spec('bolt', '驱动转矩', f.TORQUE + ' %') +
       spec('target', '停车距离', f.LIMIT + ' cm') +
       '<div class="note">当前台阶建议速度 ≤ ' +
       (103 - Math.round(s.height * 0.38)) +
       '%，转矩 ≥ ' +
-      (18 + Math.round(s.height * 0.4)) +
+      budget.minimum +
       '%。</div>' +
       row(btn('back', '后退'), btn('step', '单步前进'));
     act =
@@ -150,7 +172,11 @@ function panel() {
         )
         .join('') +
       spec('grip', '烧录夹力', s.fw.GRIP + ' N') +
-      '<small>夹持范围 28–48 N。转运高度 ≥ 160 mm。</small>';
+      optionLab('workMass', '工件质量', [0.5, 1.2, 1.7, 2.2, 3.5], workMass, ' kg') +
+      optionLab('gripMu', '夹垫摩擦系数', [0.15, 0.33, 0.55, 0.75], gripMu, '') +
+      '<small>所需夹力 ≥ ' +
+      pinchRequired() +
+      ' N，保护上限 48 N。转运高度 ≥ 160 mm。</small>';
     act =
       primary('grip', holding ? '松开放置' : '闭合夹爪', 'grip') + secondary('again', '重新练习', 'reset');
   }
